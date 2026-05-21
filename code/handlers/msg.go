@@ -664,29 +664,37 @@ func sendOnProcessCard(ctx context.Context,
 	return id, nil
 }
 
-func updateTextCard(ctx context.Context, msg string,
-	msgId *string) error {
-	newCard, _ := newSendCardWithOutHeader(
-		withMainText(msg),
-		withNote("正在生成，请稍等..."))
+func updateTextCard(ctx context.Context, msgId *string) error {
+	newCard, _ := buildProcessingCard()
 	err := PatchCard(ctx, msgId, newCard)
 	if err != nil {
 		return err
 	}
 	return nil
 }
+
+func buildProcessingCard() (string, error) {
+	return newSendCardWithOutHeader(
+		withMainText("正在生成，请稍等..."),
+		withNote("正在生成，请稍等..."))
+}
+
 func updateFinalCard(
 	ctx context.Context,
 	msg string,
 	msgId *string,
 ) error {
-	newCard, _ := newSendCardWithOutHeader(
-		withMainText(msg))
+	newCard, _ := buildFinalStatusCard(msg)
 	err := PatchCard(ctx, msgId, newCard)
 	if err != nil {
 		return err
 	}
 	return nil
+}
+
+func buildFinalStatusCard(status string) (string, error) {
+	return newSendCardWithOutHeader(
+		withMainText(status))
 }
 
 func sendHelpCard(ctx context.Context,

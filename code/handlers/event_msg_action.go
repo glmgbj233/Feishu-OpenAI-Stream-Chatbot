@@ -90,7 +90,7 @@ func (m *MessageAction) Execute(a *ActionInfo) bool {
 			case <-done:
 				return
 			case <-ticker.C:
-				err := updateTextCard(*a.ctx, answer, cardId)
+				err := updateTextCard(*a.ctx, cardId)
 				if err != nil {
 					printErrorMessage(a, msg, err)
 					return
@@ -109,7 +109,17 @@ func (m *MessageAction) Execute(a *ActionInfo) bool {
 			answer += res
 			//pp.Println("answer", answer)
 		case <-done: // 添加 done 信号的处理
-			err := updateFinalCard(*a.ctx, answer, cardId)
+			if len(answer) > 0 {
+				if err := replyMsg(*a.ctx, answer, a.info.msgId); err != nil {
+					err := updateFinalCard(*a.ctx, "聊天失败", cardId)
+					if err != nil {
+						printErrorMessage(a, msg, err)
+						return false
+					}
+					return false
+				}
+			}
+			err := updateFinalCard(*a.ctx, "回答已发送，请查看聊天消息", cardId)
 			if err != nil {
 				printErrorMessage(a, msg, err)
 				return false
@@ -120,12 +130,6 @@ func (m *MessageAction) Execute(a *ActionInfo) bool {
 			})
 			a.handler.sessionCache.SetMsg(*a.info.sessionId, msg)
 			close(chatResponseStream)
-			//if new topic
-			//if len(msg) == 2 {
-			//	//fmt.Println("new topic", msg[1].Content)
-			//	//updateNewTextCard(*a.ctx, a.info.sessionId, a.info.msgId,
-			//	//	completions.Content)
-			//}
 			log.Printf("\n\n\n")
 			log.Printf("Success request: UserId: %s , Request: %s , Response: %s", a.info.userId, msg, answer)
 			jsonByteArray, err := json.Marshal(msg)
