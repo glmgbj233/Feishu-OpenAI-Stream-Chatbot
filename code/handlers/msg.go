@@ -9,6 +9,9 @@ import (
 	"github.com/google/uuid"
 	larkcard "github.com/larksuite/oapi-sdk-go/v3/card"
 	larkim "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"start-feishubot/initialization"
 	"start-feishubot/services"
 	"start-feishubot/services/openai"
@@ -488,7 +491,7 @@ func replyMsg(ctx context.Context, msg string, msgId *string) error {
 }
 
 func uploadImage(base64Str string) (*string, error) {
-	imageBytes, err := base64.StdEncoding.DecodeString(base64Str)
+	imageBytes, err := decodeGeneratedImage(base64Str)
 	if err != nil {
 		fmt.Println(err)
 		return nil, err
@@ -514,6 +517,20 @@ func uploadImage(base64Str string) (*string, error) {
 		return nil, errors.New(resp.Msg)
 	}
 	return resp.Data.ImageKey, nil
+}
+
+func decodeGeneratedImage(base64Str string) ([]byte, error) {
+	imageBytes, err := base64.StdEncoding.DecodeString(base64Str)
+	if err != nil {
+		return nil, err
+	}
+	if len(imageBytes) > 4*1024*1024 {
+		return nil, fmt.Errorf("generated image too large: %d bytes", len(imageBytes))
+	}
+	if _, _, err := image.Decode(bytes.NewReader(imageBytes)); err != nil {
+		return nil, fmt.Errorf("generated payload is not a valid image: %w", err)
+	}
+	return imageBytes, nil
 }
 func replyImage(ctx context.Context, ImageKey *string,
 	msgId *string) error {
